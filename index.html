@@ -17,7 +17,6 @@ body{margin:0;font:14px system-ui,-apple-system,sans-serif}
 img{max-width:100%}
 [hidden]{display:none!important}
 </style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
 /* Layout: üstte sahne ışıklı kırmızı bant (logo + başlık + toplam), altında tek sütun içerik, altta sabit 4 sekmeli gezinme. Palet: sahne kırmızısı + pastel yeşil + altın */
 :root{
@@ -31,7 +30,7 @@ img{max-width:100%}
   --btn-glass:inset 0 1px 0 rgba(255,255,255,.38),inset 0 0 14px rgba(255,150,155,.28),0 4px 14px rgba(120,0,12,.22);
   --btn-edge:#5e0004;
   --hero-bg:var(--btn-fill);
-  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
+  --display:-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif; --body:-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#13090b; --glow:#2a1216; --card:#211316; --fg:#f6ecea; --muted:#b89c9f; --line:#3a2327;
@@ -318,18 +317,19 @@ const MAINS = [
 ];
 /* Her grubun ürün kimlikleri (idBase-sıra) sabit tutulur; eski sayılar kaybolmaz */
 const CATALOG = [
+  { id:"sch",  main:"gazli", name:"Schweppes",   subs:{"200 ml":["Tonik","Mandarin"],"1 L":["Tonik","Mandarin"]} },
   { id:"g250", main:"gazli", name:"250 ml Cam",  subs:{"":["Coca-Cola Orijinal","Coca-Cola Zero"]} },
+  { id:"g200k", main:"gazli", name:"200 ml Kutu", subs:{"":GAZLI} },
   { id:"g330", main:"gazli", name:"330 ml Kutu", subs:{"":GAZLI} },
   { id:"g1l",  main:"gazli", name:"1 L PET",     subs:{"":GAZLI} },
   { id:"g15",  main:"gazli", name:"1,5 L PET",   subs:{"":GAZLI} },
   { id:"g25",  main:"gazli", name:"2,5 L PET",   subs:{"":GAZLI} },
-  { id:"sch",  main:"gazli", name:"Schweppes",   subs:{"200 ml":["Tonik","Mandarin"],"1 L":["Tonik","Mandarin"]} },
   { id:"fuse",   main:"fuse", name:"Fuse Tea 330 ml", tab:"330 ml", subs:{"":FUSE} },
   { id:"fuse1l", main:"fuse", name:"Fuse Tea 1 L",    tab:"1 L",    subs:{"":[...FUSE,"Kavun & Çilek","Ejder & Çarkıfelek"]} },
   { id:"fuse15", main:"fuse", name:"Fuse Tea 1,5 L",  tab:"1,5 L",  subs:{"":FUSE} },
   { id:"cappy", main:"cappy", name:"Cappy 330 ml", subs:{"":["Vişne","Karışık","Atom"]} },
   { id:"pulpy", main:"cappy", name:"Cappy Pulpy",  subs:{"330 ml PET":["Portakal"],"1 L":["Portakal","Şeftali","Karışık"]} },
-  { id:"tetra", main:"cappy", name:"Tetra Meyve Suyu", tab:"Tetra", subs:{"200 ml":["Atom","Karışık","Şeftali","Vişne"],"1 L":["Atom","Karışık","Şeftali","Vişne","Elma","Kayısı","Portakal"]} },
+  { id:"tetra", main:"cappy", name:"Tetra Meyve Suyu", tab:"Tetra", subs:{"200 ml":["Atom","Karışık","Şeftali","Vişne"],"1 L":["Atom","Karışık","Şeftali","Vişne","Elma","Kayısı","Portakal","Ananas#tetra-1lan"]} },
   { id:"damla", main:"damla", name:"Damla Su",   tab:"Su",   subs:{"":["0,5 L","1 L","1,5 L"]} },
   { id:"soda",  main:"damla", name:"Damla Soda", tab:"Soda", idBase:"damla", start:3, subs:{"":["Sade","Limon","Elma","Karpuz & Çilek","Mango & Ananas"]} },
   { id:"owb",    main:"damla", name:"Damla OWB",    tab:"OWB",    subs:{"":["330 OWB","750 OWB"]} },
@@ -338,7 +338,8 @@ const CATALOG = [
 ];
 function freshCats(){
   return CATALOG.map(c => { const items=[]; let k=c.start||0;
-    for (const [sub,names] of Object.entries(c.subs)) names.forEach(n => items.push({ id:(c.idBase||c.id)+"-"+(k++), name:n, sub }));
+    for (const [sub,names] of Object.entries(c.subs)) names.forEach(n => { const [name,fix]=n.split("#");
+      items.push({ id: fix || (c.idBase||c.id)+"-"+(k++), name, sub }); });
     return { id:c.id, name:c.name, tab:c.tab||c.name, main:c.main, items }; });
 }
 function fresh(){ return { catVer:3, cats:freshCats(), stores:[], cur:null, counts:{}, done:{}, picked:{}, closed:{}, cat:"g330", view:"saha", mode:"exact" } }

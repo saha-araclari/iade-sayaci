@@ -148,8 +148,8 @@ label.chk input{width:22px;height:22px;accent-color:var(--star)}
 .done-card{opacity:.75}
 nav.bottom{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);z-index:20;
   padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
-nav.bottom .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
-nav.bottom button{border:0;background:none;color:var(--muted);font:600 .82rem var(--body);padding:10px 4px 12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav.bottom .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+nav.bottom button{border:0;background:none;color:var(--muted);font:600 .76rem var(--body);padding:10px 2px 12px;min-width:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
 nav.bottom svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
 nav.bottom button[aria-current="true"]{color:var(--accent)}
 nav.bottom .badge{font-variant-numeric:tabular-nums;font-size:.7rem;background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:0 7px;margin-left:4px}
@@ -197,6 +197,9 @@ nav.bottom .badge:empty{display:none}
 .deco{top:-2px;height:auto}
 .logo{display:block;width:60px;height:60px;border-radius:16px;box-shadow:0 0 0 1px rgba(255,255,255,.25),0 8px 22px rgba(0,0,0,.35),0 0 34px rgba(255,214,190,.35)}
 
+.tag.raf{background:var(--mint-soft);color:var(--mint-ink)}
+.rafcard .store-head{padding:10px 0 4px}
+.rafact{justify-content:space-between;padding:10px 0 12px;border-top:1px solid var(--line);margin-top:4px}
 .toast{position:fixed;left:50%;bottom:calc(140px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:.85rem;z-index:30;max-width:90vw}
 button:focus-visible,select:focus-visible,input:focus-visible,.prod:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.prod{transition:none}}
@@ -226,6 +229,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,.prod:focus-visibl
       <div id="storeForm" class="row2" hidden style="flex-direction:column;align-items:stretch">
         <input type="text" id="storeName" placeholder="Mağaza adı (ör. Migros Atatürk Cd.)" maxlength="50">
         <label class="chk"><input type="checkbox" id="storeExact"> Birebir değişim istiyor (aynı ürünü geri götüreceğim)</label>
+        <label class="chk"><input type="checkbox" id="storeRaf"> Raf listesi (iade değil: depodan rafa çıkacak ürünler)</label>
         <div class="row2"><button class="btn" id="saveStore">Kaydet</button><button class="btn ghost" id="cancelStore">Vazgeç</button></div>
       </div>
       <div id="storeInfo" class="row2" style="justify-content:space-between"></div>
@@ -297,6 +301,12 @@ button:focus-visible,select:focus-visible,input:focus-visible,.prod:focus-visibl
   <section id="v-gecmis" hidden style="display:flex;flex-direction:column;gap:10px">
     <div id="histList" style="display:flex;flex-direction:column;gap:10px"></div>
   </section>
+
+  <!-- RAF -->
+  <section id="v-raf" hidden style="display:flex;flex-direction:column;gap:12px">
+    <div id="rafOpen"></div>
+    <div id="rafList" style="display:flex;flex-direction:column;gap:12px"></div>
+  </section>
 </div>
 
 <nav class="bottom" aria-label="Ekranlar"><div class="in">
@@ -304,6 +314,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,.prod:focus-visibl
   <button data-view="depo"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg><span>Depo<span class="badge" id="bDepo"></span></span></button>
   <button data-view="dagit"><svg viewBox="0 0 24 24"><path d="M3 6h11v10H3z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><span>Dağıtım<span class="badge" id="bDagit"></span></span></button>
   <button data-view="gecmis"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Geçmiş</span></button>
+  <button data-view="raf"><svg viewBox="0 0 24 24"><path d="M4 3v18M20 3v18M4 9h16M4 15h16"/><path d="M7 9V6h4v3M13 15v-3h4v3"/></svg><span>Raf<span class="badge" id="bRaf"></span></span></button>
 </div></nav>
 <div class="finish" id="finishBar" hidden><div class="in">
   <span class="who" id="finishWho"></span>
@@ -377,7 +388,7 @@ function buzz(){ try { navigator.vibrate && navigator.vibrate(15) } catch(e){} }
 function totals(onlyExact, skipDone){
   const out = {};
   S.stores.forEach(s => {
-    if (!S.closed[s.id]) return;
+    if (!S.closed[s.id] || s.raf) return;
     if (onlyExact && !s.exact) return;
     if (skipDone && S.done[s.id]) return;
     for (const [iid,n] of Object.entries(S.counts[s.id]||{})) if (n) out[iid]=(out[iid]||0)+n;
@@ -385,22 +396,25 @@ function totals(onlyExact, skipDone){
   return out;
 }
 const sum = o => Object.values(o).reduce((a,b)=>a+b,0);
-const pendingStores = () => S.stores.filter(s => S.closed[s.id] && storeTotal(s.id) > 0);
+const pendingStores = () => S.stores.filter(s => !s.raf && S.closed[s.id] && storeTotal(s.id) > 0);
+const pfx = s => s.raf ? "RAF · " : s.exact ? "★ " : "";
 
 /* ---------- RENDER ---------- */
 function render(){
   $("date").textContent = today();
   document.querySelectorAll("nav.bottom button").forEach(b => b.setAttribute("aria-current", b.dataset.view===S.view));
-  ["saha","depo","dagit","gecmis","kurulum"].forEach(v => $("v-"+v).hidden = S.view !== v);
+  ["saha","depo","dagit","gecmis","raf","kurulum"].forEach(v => $("v-"+v).hidden = S.view !== v);
   const fs = store(S.cur), showBar = S.view==="saha" && fs && !S.closed[fs.id] && storeTotal(fs.id) > 0;
   $("finishBar").hidden = !showBar;
-  if (showBar) $("finishWho").innerHTML = `${fs.exact?"★ ":""}${esc(fs.name)}<small>${storeTotal(fs.id)} adet girildi</small>`;
+  if (showBar) $("finishWho").innerHTML = `${pfx(fs)}${esc(fs.name)}<small>${storeTotal(fs.id)} adet girildi</small>`;
   const depoN = sum(totals(false,false)); $("bDepo").textContent = depoN || "";
   const pend = pendingStores().length; $("bDagit").textContent = pend || "";
+  $("bRaf").textContent = rafStores().length || "";
   if (S.view==="saha") renderSaha();
   if (S.view==="depo") renderDepo();
   if (S.view==="dagit") renderDagit();
   if (S.view==="gecmis") renderGecmis();
+  if (S.view==="raf") renderRaf();
   if (S.view==="kurulum"){ $("title").textContent="Kurulum"; $("bigN").textContent=""; $("bigL").textContent="";
     const android=/android/i.test(navigator.userAgent||""), g=$("guides");
     if (android && g.firstElementChild?.dataset?.os==="ios") g.appendChild(g.firstElementChild); }
@@ -412,14 +426,14 @@ function renderSaha(){
   if (S.cur && S.closed[S.cur]) S.cur = null;
   const avail = S.stores.filter(s => !S.closed[s.id]);
   sel.innerHTML = avail.length
-    ? (S.cur?"":`<option value="" selected>Mağaza seç…</option>`) + avail.map(s => `<option value="${s.id}" ${s.id===S.cur?"selected":""}>${s.exact?"★ ":""}${esc(s.name)}${storeTotal(s.id)?" ("+storeTotal(s.id)+")":""}</option>`).join("")
+    ? (S.cur?"":`<option value="" selected>Mağaza seç…</option>`) + avail.map(s => `<option value="${s.id}" ${s.id===S.cur?"selected":""}>${pfx(s)}${esc(s.name)}${storeTotal(s.id)?" ("+storeTotal(s.id)+")":""}</option>`).join("")
     : `<option value="">${S.stores.length ? "Tüm mağazalar Depo'da" : "Henüz mağaza yok"}</option>`;
   sel.disabled = !avail.length;
   const s = store(S.cur), locked = false;
   $("bigN").textContent = s ? storeTotal(s.id) : 0;
   $("bigL").textContent = "bu mağaza";
   $("storeInfo").innerHTML = s
-    ? `<label class="chk"><input type="checkbox" id="exactT" ${s.exact?"checked":""}> Birebir değişim</label>
+    ? `<span class="row2" style="gap:14px"><label class="chk"><input type="checkbox" id="exactT" ${s.exact?"checked":""}> Birebir</label><label class="chk"><input type="checkbox" id="rafT" ${s.raf?"checked":""}> Raf</label></span>
        <span id="delArea"><button class="link" id="delStore">Mağazayı sil</button></span>`
     : `<span class="empty">${avail.length ? "Listeden mağaza seç ya da <b>+ Mağaza</b> ile yeni mağaza ekle." : S.stores.length ? "Mağazaların Depo'da. Yeni ziyaret için <b>+ Mağaza</b> ile mağaza ekle." : "Başlamak için <b>+ Mağaza</b> ile yeni mağaza ekle."}</span>`;
 
@@ -476,11 +490,11 @@ function renderDepo(){
   $("depoList").innerHTML = blocks ? `<div class="card dlist"><div class="dhead"><span>Ürün</span><span>Top.</span></div><div class="list">${blocks}</div></div>`
     : `<div class="card empty">Depo'da ürün yok. Saha'da <b>Ziyareti bitir</b> dediğin mağazaların iadeleri burada ürün ürün toplanır.</div>`;
   $("clearPick").hidden = !Object.keys(S.picked).length;
-  const open = S.stores.filter(s => !S.closed[s.id] && storeTotal(s.id) > 0);
+  const open = S.stores.filter(s => !s.raf && !S.closed[s.id] && storeTotal(s.id) > 0);
   $("depoOpen").innerHTML = open.map(s => `<div class="card warn"><div class="row2" style="justify-content:space-between">
       <span><b>${s.exact?"★ ":""}${esc(s.name)}</b> ziyareti açık · ${storeTotal(s.id)} adet<br><small>Ziyaret bitmeden Depo'ya geçmez.</small></span>
       <button class="btn small go" data-finish="${s.id}">Ziyareti bitir</button></div></div>`).join("");
-  const fis = S.stores.filter(s => S.closed[s.id] && storeTotal(s.id) > 0);
+  const fis = S.stores.filter(s => !s.raf && S.closed[s.id] && storeTotal(s.id) > 0);
   $("depoFis").innerHTML = fis.length ? `<div class="card"><h2>İade fişleri</h2><div class="note">Eksik ya da yanlış girdiysen fişi Saha'ya geri alıp düzeltebilirsin.</div><div class="list">${
     fis.map(s => `<div class="li fis"><span class="fn"><b>${s.exact?"★ ":""}${esc(s.name)}</b><small>${storeTotal(s.id)} adet</small></span><button class="btn ghost small" data-reopen="${s.id}">Düzenlemeye geri dön</button></div>`).join("")
   }</div></div>` : "";
@@ -530,14 +544,15 @@ $("addStoreBtn").onclick = () => { $("storeForm").hidden = false; $("storeName")
 $("cancelStore").onclick = () => { $("storeForm").hidden = true; };
 $("saveStore").onclick = () => {
   const n = $("storeName").value.trim(); if (!n) return toast("Mağaza adını yaz");
-  const s = { id:uid("s"), name:n, exact:$("storeExact").checked };
+  const raf = $("storeRaf").checked, s = { id:uid("s"), name:n, exact:$("storeExact").checked && !raf, raf };
   S.stores.push(s); S.cur = s.id;
-  $("storeName").value=""; $("storeExact").checked=false; $("storeForm").hidden=true;
+  $("storeName").value=""; $("storeExact").checked=false; $("storeRaf").checked=false; $("storeForm").hidden=true;
   save(); render(); toast("Mağaza eklendi: "+n);
 };
 $("storeName").addEventListener("keydown", e => { if (e.key==="Enter") $("saveStore").click() });
 $("storeInfo").addEventListener("change", e => {
-  if (e.target.id==="exactT"){ store(S.cur).exact = e.target.checked; save(); render(); }
+  if (e.target.id==="exactT"){ const st=store(S.cur); st.exact = e.target.checked; if (st.exact) st.raf=false; save(); render(); }
+  if (e.target.id==="rafT"){ const st=store(S.cur); st.raf = e.target.checked; if (st.raf) st.exact=false; save(); render(); }
 });
 $("storeInfo").addEventListener("click", e => {
   if (e.target.id==="delStore"){
@@ -586,7 +601,7 @@ $("grid").addEventListener("keydown", e => { if((e.key==="Enter"||e.key===" ")&&
 $("finishBtn").onclick = () => {
   const s = store(S.cur); if (!s) return;
   S.closed[s.id] = true; S.cur = null; save(); render(); window.scrollTo(0,0);
-  toast(`${s.name} Depo'ya taşındı · ${storeTotal(s.id)} adet`);
+  toast(`${s.name} ${s.raf?"Raf'a":"Depo'ya"} taşındı · ${storeTotal(s.id)} adet`);
 };
 
 document.getElementById("v-depo").addEventListener("click", e => {
@@ -641,6 +656,49 @@ document.getElementById("v-gecmis").addEventListener("click", e => {
   else if (t.closest("[data-hdel]")){ e.preventDefault(); const at=t.closest("[data-hdel]").dataset.hdel; S.history=S.history.filter(d=>d.at!==at); histAsk=null; save(); render(); toast("Gün silindi"); }
   else if (t.closest("[data-hno]")){ histAsk=null; render(); }
 });
+
+
+/* ---------- RAF: depodan rafa çıkacak ürünler (iade değil) ---------- */
+let rafAsk=null;
+const rafStores = () => S.stores.filter(s => s.raf && S.closed[s.id] && storeTotal(s.id) > 0);
+function renderRaf(){
+  $("title").textContent = "Raf";
+  const list = rafStores();
+  $("bigN").textContent = list.length; $("bigL").textContent = "raf listesi";
+  const open = S.stores.filter(s => s.raf && !S.closed[s.id] && storeTotal(s.id) > 0);
+  $("rafOpen").innerHTML = open.map(s => `<div class="card warn"><div class="row2" style="justify-content:space-between">
+      <span><b>${esc(s.name)}</b> açık · ${storeTotal(s.id)} adet<br><small>Ziyaret bitmeden buraya geçmez.</small></span>
+      <button class="btn small" data-rfinish="${s.id}">Ziyareti bitir</button></div></div>`).join("");
+  $("rafList").innerHTML = list.length ? list.map(s => { const pk = (S.rafPicked||{})[s.id] || {};
+    const blocks = S.cats.map(c => { const rows = c.items.filter(i => cnt(s.id,i.id)); if (!rows.length) return "";
+      return `<h3>${esc(c.name)}</h3>` + rows.map(i => { const on = pk[i.id];
+        return `<div class="li pick ${on?"done":""}" role="checkbox" tabindex="0" aria-checked="${!!on}" data-rpick="${s.id}|${i.id}">
+          <span class="box">${on?"✓":""}</span><span class="t">${esc([i.sub,i.name].filter(Boolean).join(" · "))}</span><b>${cnt(s.id,i.id)}</b></div>`; }).join(""); }).join("");
+    return `<div class="card dlist rafcard"><div class="store-head"><h2>${esc(s.name)}</h2><span class="tag raf">${storeTotal(s.id)} adet</span></div>
+      <div class="dhead"><span>Ürün</span><span>Adet</span></div><div class="list">${blocks}</div>
+      <div class="row2 rafact">${rafAsk===s.id
+        ? `<span class="row2">Liste kalıcı olarak silinsin mi? <button class="btn small" data-rdone="${s.id}">Evet, tamamlandı</button><button class="btn ghost small" data-rno>Vazgeç</button></span>`
+        : `<button class="btn ghost small" data-rreopen="${s.id}">Düzenlemeye geri dön</button><button class="btn small" data-rask="${s.id}">Tamamlandı ✓</button>`}</div></div>`;
+  }).join("") : `<div class="card empty">Raf listesi yok. Saha'da mağaza eklerken <b>Raf listesi</b> kutusunu işaretle (ör. "Erdener raf"), depodan rafa çıkacak ürünleri say ve <b>Ziyareti bitir</b> de. Liste burada mağaza mağaza görünür; <b>Tamamlandı</b> deyince kalıcı olarak silinir.</div>`;
+}
+function rafToggle(el){ const [sid,iid] = el.dataset.rpick.split("|"); S.rafPicked ||= {}; const pk = S.rafPicked[sid] ||= {};
+  pk[iid] = !pk[iid]; if (!pk[iid]) delete pk[iid]; save(); render(); }
+document.getElementById("v-raf").addEventListener("click", e => {
+  const t = e.target, g = sel => t.closest(sel);
+  if (g("[data-rpick]")) return rafToggle(g("[data-rpick]"));
+  if (g("[data-rask]")){ rafAsk = g("[data-rask]").dataset.rask; return render(); }
+  if (g("[data-rno]")){ rafAsk = null; return render(); }
+  if (g("[data-rdone]")){ const id = g("[data-rdone]").dataset.rdone, st = store(id); rafAsk = null;
+    S.stores = S.stores.filter(s => s.id !== id); delete S.counts[id]; delete S.closed[id]; delete S.done[id];
+    if (S.storeAt) delete S.storeAt[id]; if (S.rafPicked) delete S.rafPicked[id]; if (S.scanned) delete S.scanned[id];
+    if (S.cur === id) S.cur = null; save(); render(); return toast((st?st.name+": ":"")+"raf tamamlandı, liste silindi"); }
+  if (g("[data-rreopen]")){ const st = store(g("[data-rreopen]").dataset.rreopen); if (!st) return;
+    delete S.closed[st.id]; S.cur = st.id; S.view = "saha"; save(); render(); window.scrollTo(0,0); return toast(st.name+" düzenlemeye açıldı"); }
+  if (g("[data-rfinish]")){ const st = store(g("[data-rfinish]").dataset.rfinish); if (!st) return;
+    S.closed[st.id] = true; if (S.cur === st.id) S.cur = null; save(); render(); return toast(st.name+" Raf'a taşındı"); }
+});
+document.getElementById("v-raf").addEventListener("keydown", e => { const r = e.target.closest("[data-rpick]");
+  if (r && (e.key===" "||e.key==="Enter")){ e.preventDefault(); rafToggle(r) } });
 
 /* Ekran açık kalsın */
 let wakeLock=null;

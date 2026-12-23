@@ -171,6 +171,10 @@ details.day summary small{display:block;color:var(--muted);font-weight:500;font-
 details.day summary b{font-family:var(--display);font-size:1.3rem;color:var(--accent);font-variant-numeric:tabular-nums}
 details.day[open] summary{border-bottom:1px solid var(--line)}
 details.day .body{padding:6px 0 14px;display:flex;flex-direction:column;gap:6px}
+details.day .body h3.hs{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:10px 0 0;padding-top:12px;border-top:1px solid var(--line);color:var(--head);font:800 1rem/1.25 var(--body);letter-spacing:.01em;text-transform:none}
+details.day .body h3.hs:first-child{margin-top:4px;padding-top:4px;border-top:0}
+details.day .body h3.hs span{min-width:0;overflow-wrap:anywhere}
+details.day .body h3.hs small{flex:none;color:var(--muted);font-size:.8rem;font-weight:600}
 .hero{position:relative;overflow:hidden;color:#fff;
   background:var(--hero-bg);
   margin-top:calc(-1 * env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 18px);padding-bottom:26px}
@@ -622,7 +626,7 @@ function renderGecmis(){
   $("histList").innerHTML = S.history.length ? S.history.map((d,k) => {
     const dt = new Date(d.at).toLocaleDateString("tr-TR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
     return `<details class="day" ${histAsk===d.at?"open":""}><summary><span class="d">${dt}<small>${esc(d.stores.map(s=>s.name).join(" · "))}</small></span><b>${d.total}</b></summary>
-      <div class="body">${d.stores.map(s=>`<h3>${s.exact?"★ ":""}${esc(s.name)} · ${s.total} adet</h3><div class="list">${
+      <div class="body">${d.stores.map(s=>`<h3 class="hs"><span>${s.exact?"★ ":""}${esc(s.name)}</span><small>${s.total} adet</small></h3><div class="list">${
         s.lines.map(l=>`<div class="li"><span>${esc(l[0])}</span><b>${l[1]}</b></div>`).join("")}</div>`).join("")}
       <div class="row2" style="justify-content:flex-end;padding-top:6px">${histAsk===d.at
         ? `<span class="row2">Bu gün silinsin mi? <button class="btn danger small" data-hdel="${d.at}">Sil</button><button class="btn ghost small" data-hno>Vazgeç</button></span>`

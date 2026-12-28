@@ -266,6 +266,16 @@ button:focus-visible,select:focus-visible,input:focus-visible,.prod:focus-visibl
     </div>
     <div id="guides" style="display:flex;flex-direction:column;gap:12px">
       <div class="card" data-os="ios">
+        <h2>iPhone · Safari</h2>
+        <ol class="steps">
+          <li>Bu linki <b>Safari</b> ile aç.</li>
+          <li>Alttaki <b>•••</b> düğmesine, sonra <b>Paylaş</b>'a dokun. Eski iOS'ta Paylaş simgesi (kare ve yukarı ok) doğrudan alttadır.</li>
+          <li>Listede <b>Ana Ekrana Ekle</b>'yi seç. Görmüyorsan listeyi aşağı kaydır ya da <b>Daha fazla</b>'ya dokun.</li>
+          <li><b>Web Uygulaması olarak aç</b> seçeneği varsa açık bırak. İsmi "İade Sayacı" bırak ve <b>Ekle</b>'ye dokun.</li>
+        </ol>
+        <div class="note">Safari'den eklenen simge ile Chrome'dan eklenen simge kayıtlarını ayrı tutar. Hep aynı simgeyi kullan.</div>
+      </div>
+      <div class="card" data-os="ios">
         <h2>iPhone · Chrome</h2>
         <ol class="steps">
           <li>Bu linki <b>Chrome</b> ile aç.</li>
@@ -273,7 +283,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,.prod:focus-visibl
           <li>Açılan listede <b>Ana Ekrana Ekle</b>'yi seç. Görmüyorsan listeyi aşağı kaydır ya da <b>Daha fazla</b>'ya dokun.</li>
           <li>İsmi "İade Sayacı" bırak ve <b>Ekle</b>'ye dokun.</li>
         </ol>
-        <div class="note">iOS 16.4 ve sonrası gerekir. Seçenek çıkmazsa aynı adımları Safari'de yapabilirsin.</div>
+        <div class="note">iOS 16.4 ve sonrası gerekir. Seçenek çıkmazsa yukarıdaki Safari adımlarını kullan.</div>
       </div>
       <div class="card" data-os="android">
         <h2>Android · Chrome</h2>
@@ -291,7 +301,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,.prod:focus-visibl
         <li><b>Hiçbir şirket sistemine bağlanmaz.</b> Sadece telefonundaki sayaç olarak çalışır.</li>
         <li><b>Bilgilerin yalnızca senin telefonunda kalır.</b> Girdiğin mağazalar ve sayılar kimseye gönderilmez, başka kimse göremez.</li>
         <li><b>Ücretsizdir.</b> Kurulum, hesap ya da üyelik gerekmez.</li>
-        <li>Tarayıcı verilerini temizlersen kayıtların da silinir.</li>
+        <li>Ana ekrandaki simgeyi silersen kayıtların da silinir.</li>
+        <li>Uygulama açılınca yeni sürüm olup olmadığına kendisi bakar, varsa kendini yeniler. Kayıtlar silinmez.</li>
       </ul>
     </div>
     <button class="btn" id="helpBack">Uygulamaya dön</button>
@@ -417,7 +428,7 @@ function render(){
   if (S.view==="raf") renderRaf();
   if (S.view==="kurulum"){ $("title").textContent="Kurulum"; $("bigN").textContent=""; $("bigL").textContent="";
     const android=/android/i.test(navigator.userAgent||""), g=$("guides");
-    if (android && g.firstElementChild?.dataset?.os==="ios") g.appendChild(g.firstElementChild); }
+    const a=g.querySelector('[data-os="android"]'); if (android && a && g.firstElementChild!==a) g.prepend(a); }
 }
 
 function renderSaha(){
@@ -718,6 +729,22 @@ for (const st of S.stores.slice()) if (S.done && S.done[st.id] && storeTotal(st.
 save();
 
 render();
+
+/* Güncelleme kontrolü: ana ekrandan açılınca sitedeki sürüm daha yeniyse sayfa kendini yeniler (kayıtlar telefonda kalır) */
+const APP_VER = "2026-12-28a";
+async function checkUpdate(){
+  if (!/github\.io$/.test(location.hostname) || document.visibilityState!=="visible") return;
+  try {
+    const t = await fetch(location.pathname + "?v=" + Date.now(), { cache:"no-store" }).then(r => r.ok ? r.text() : "");
+    const m = t.match(/const APP_VER = "([^"]+)"/);
+    if (m && m[1] !== APP_VER){
+      let n = 0; try { n = +sessionStorage.getItem("upd-"+m[1]) || 0; sessionStorage.setItem("upd-"+m[1], n+1) } catch(e){}
+      if (n < 2){ toast("Yeni sürüm yükleniyor…"); setTimeout(() => location.replace(location.pathname + "?v=" + encodeURIComponent(m[1])), 600); }
+    }
+  } catch(e){}
+}
+checkUpdate();
+document.addEventListener("visibilitychange", checkUpdate);
 </script>
 
 </body>
